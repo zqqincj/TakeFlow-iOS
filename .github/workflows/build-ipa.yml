@@ -1,0 +1,57 @@
+
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode
+        run: xcodebuild -version
+
+      - name: Check project
+        run: |
+          xcodebuild -list -project Prompter.xcodeproj
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project Prompter.xcodeproj \
+            -scheme Prompter \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/Prompter.app"
+
+          if [ ! -d "$APP_PATH" ]; then
+            echo "错误：没有找到 Prompter.app"
+            exit 1
+          fi
+
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+
+          ditto -c -k --sequesterRsrc --keepParent Payload unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prompter-unsigned-IPA
+          path: unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

@@ -16,6 +16,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      
+      - name: Select Xcode 26.0.1
+        run: |
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app
+
+          if [ ! -d "/Applications/Xcode_26.0.1.app" ]; then
+            echo "ERROR: Xcode 26.0.1 not found"
+            exit 1
+          fi
+
+          sudo xcode-select --switch "/Applications/Xcode_26.0.1.app/Contents/Developer"
+
+          echo "Selected Xcode version:"
+          xcodebuild -version
+
+          echo "iOS SDK version:"
+          xcrun --sdk iphoneos --show-sdk-version
+
       - name: Check Xcode
         run: xcodebuild -version
 
